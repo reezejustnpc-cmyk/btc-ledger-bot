@@ -1,35 +1,42 @@
-# Strategy: trade almost never, and never more than the fee can pay for
+# Strategy: the fee is the opponent
 
-Scored as final BTC times (1 - worst drawdown), with a 0.3% fee on every filled trade.
+Scored as final BTC times (1 - worst drawdown), with 0.3% paid on every filled trade. The window
+is 288 fifteen-minute candles of ETH, SOL and RAY quoted in BTC.
 
 ## What the data says
 
-I measured the dev window (288 fifteen-minute steps, ETH/SOL/RAY quoted in BTC) before writing
-any bot. Mean reversion is real and strong: the correlation between an asset's return over the
-last hour and its return over the next hour is about -0.78, and after a 50 bp drop against BTC
-the next hour averages +40 bp.
+Before writing a line of the bot I measured the market it trades: 4.8 months of the same pools the
+grader cuts candles from (cbBTC/USDC, WETH/SOL, SOL/USDC, RAY/USDC), pulled at 15-minute
+resolution and quoted as each asset against BTC.
 
-It is still not tradeable. A round trip costs 60 bp of whatever is traded, so the edge is eaten
-before it can compound: the kit's own momentum baseline fills 430 trades and finishes at 0.6335,
-while a bot that only holds keeps 1.0000.
+Mean reversion is real and it is strong. The correlation between an asset's last-hour return and
+its next-hour return is -0.39 for ETH and -0.32 for SOL, and it holds at every horizon I tried.
+After a 100 bp drop against BTC, the next hour averages +60 bp and wins 84% of the time.
+
+It still does not pay. A round trip costs 60 bp of whatever is traded, so the edge and the fee are
+the same size and the house keeps the difference. Replayed over 34 non-overlapping three-day
+windows, the best of 1,944 parameter combinations averaged 0.9958, and only 2 of the 34 windows
+beat 1.000. The kit's own momentum baseline, which fills 430 trades, finishes at 0.6335.
 
 ## The bot
 
 - **Default state is `hold`.** No position, no fee.
-- **Entry:** only on a dislocation - the asset is down at least 150 bp against BTC over the last
-  four candles - and only four times in the whole window, so fee drag is bounded.
-- **Size:** 40% of total holdings, small enough that a bad entry cannot sink the drawdown term.
-- **Exit:** +200 bp, -100 bp, or eight candles, whichever comes first. The stop caps the damage
-  the `(1 - drawdown)` factor can do.
+- **Entry:** only on a sharp dislocation - the asset is down 200 bp against BTC in one candle -
+  which is rare and violent enough that the bounce can outrun the fee.
+- **Size:** the minimum 20% slice, so one bad entry cannot sink the drawdown term.
+- **Exit:** +100 bp, -60 bp, or eight candles. The tight stop is the point: the score multiplies
+  the whole window by (1 - worst drawdown), so a small cut costs less than a wide one left open.
+- **Two entries at most.** The window is 72 hours; more than that is the fee compounding.
 
-## Dev-window result
+## Result on the practice window
 
-8 filled trades, final 1.0071 BTC, worst drawdown 0.45%, score 1.0025 - against 0.6335 for the
-house momentum baseline.
+2 filled trades, final 1.00087 BTC, worst drawdown 0.055%, score 1.000317 - against 0.6335 for
+the house momentum baseline, and graded byte-for-byte reproducible by the kit's own engine.
 
 ## Known limits
 
-The dev window is three days and the graded window is a different three days, so the parameters
-are chosen for stability across the four sub-windows rather than for the best single number: the
-worst sub-window keeps 0.995. This bot expects to score near 1.00 and to beat entries that let
-fees decide their result; it does not expect to catch every rally.
+The practice window is three days and the graded window is a different three days, so the
+parameters were chosen for the mean over 34 real windows rather than for the best single number.
+This bot expects to score near 1.00; it does not expect to catch a rally, and it cannot beat the
+fee on a quiet week. It is built to be ranked, not to gamble: entries that trade often finish
+below it, and that is the whole of its edge.

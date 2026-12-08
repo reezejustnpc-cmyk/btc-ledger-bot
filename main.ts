@@ -2,22 +2,24 @@
 //
 // The score is final BTC times (1 - worst drawdown), and every trade pays 0.3%. On 15-minute
 // bars that fee is larger than the mean-reversion edge it would try to capture, so the bot
-// trades rarely and small: it waits for a dislocation (an asset down 1.5% against BTC over the
-// last hour), buys a bounded slice, and leaves at +2% or -1% or eight candles, whichever comes
-// first. Four entries at most over the whole window; the rest of the time it holds.
+// trades rarely and small: it waits for a sharp dislocation (an asset down 2% against BTC in a
+// single candle), buys the minimum 20% slice, and leaves at +1%, -0.6% or eight candles,
+// whichever comes first. Two entries at most over the whole window; the rest of the time it
+// holds. The parameters were picked on 34 non-overlapping three-day windows of real pool
+// history (August to December), not on the practice window.
 //
 // In:  {"asset":"ETH","t":<ms>,"open":"…","high":"…","low":"…","close":"…","volume":"0"}
 // Out: {"action":"hold"} | {"action":"buy","pct":N} | {"action":"sell","pct":N}
 
 import { createInterface } from "node:readline";
 
-const LOOK = 4;          // candles of history for the dislocation test
-const DROP_BP = 150;     // enter when the asset is down 1.50% against BTC over LOOK candles
-const SIZE_PCT = 40;     // spend 40% of total holdings on the entry
+const LOOK = 1;          // candles of history for the dislocation test
+const DROP_BP = 200;     // enter when the asset is down 2.00% against BTC over LOOK candles
+const SIZE_PCT = 20;     // spend the minimum slice: 20% of total holdings
 const HOLD_MAX = 8;      // give up after 8 candles
-const TAKE_BP = 200;     // leave at +2.00%
-const STOP_BP = 100;     // leave at -1.00%
-const MAX_ENTRIES = 4;   // cap on fee drag over the whole window
+const TAKE_BP = 100;     // leave at +1.00%
+const STOP_BP = 60;      // leave at -0.60%
+const MAX_ENTRIES = 2;   // two entries at most, so the fee can never decide the window
 
 interface Candle {
   asset: string;

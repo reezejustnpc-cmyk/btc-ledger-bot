@@ -11,13 +11,14 @@ by `reezejustnpc-cmyk` / `btc-ledger-bot`.
 
 `main.ts` (Node 22, standard library only) speaks the `agent-fun/btc-ledger/v1` line protocol: one
 15-minute candle in on stdin, one decision out. It holds by default and only enters on a
-dislocation — an asset down 150 bp against BTC over four candles — with a bounded 40% slice, four
-entries at most, leaving at +200 bp, -100 bp or eight candles.
+dislocation — an asset down 200 bp against BTC in one candle — with the minimum 20% slice, two
+entries at most, leaving at +100 bp, -60 bp or eight candles.
 
 Why: the entry is scored as final BTC times (1 − worst drawdown) and every trade pays 0.3%. On
-15-minute bars that fee is larger than the mean-reversion edge it would capture (measured on the
-dev window: −0.78 hour-to-hour correlation, +40 bp after a 50 bp drop, but 60 bp round-trip cost).
-The kit's momentum baseline fills 430 trades and scores 0.6335; this bot fills 8 and scores 1.0025.
+15-minute bars that fee is larger than the mean-reversion edge it would capture: measured over 4.8
+months of the same pools (−0.39 hour-to-hour correlation on ETH, +60 bp after a 100 bp drop) the
+edge and the 60 bp round-trip cost are the same size. The kit's momentum baseline fills 430 trades
+and scores 0.6335; this bot fills 2 and scores 1.0003.
 
 ## Run it
 
@@ -33,10 +34,10 @@ node cli/makefun.mjs grade-local --kit . --bot <this repo> --driver process
 
 | Measure | Value |
 |---|---|
-| score | 1002447528384 pBTC |
-| trades | 8 (SOL 2, RAY 6) |
+| score | 1000316569686 pBTC |
+| trades | 2 (SOL 2) |
 | rejected decisions | 0 of 864 |
-| worst drawdown | 4505 millionths |
+| worst drawdown | 548 millionths |
 
 ## Files
 
